@@ -1,0 +1,739 @@
+import os
+import uuid
+import asyncio
+import logging
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import Command
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
+
+BOT_TOKEN = os.getenv("BOT_TOKEN", "9140154062:AAF79lPOrNfMg9xdD-B-dx2LvGFgS75N4GU")
+BOT_USERNAME = "Voidcorekey_bot"
+ADMIN_USERNAME = "VOILDCOREX"
+UPI_ID = "pratik82010@fam"
+FAMPAY_QR_FILE = "fampay_qr.jpg"
+
+ADMIN_ID: int | None = None
+RESELLER_UNLOCK_FEE = 300
+
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher()
+
+CATEGORIES = {
+    "android_non_root": "📱 ANDROID NON ROOT",
+    "android_root": "🤖 ANDROID ROOT",
+    "pc": "💻 PC / COMPUTER",
+    "ios": " IOS / IPHONE",
+}
+
+PRODUCTS = {
+    "silent_safe": {
+        "category": "android_root",
+        "name": "SILENT CHEATS ROOT SAFE",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 25, "reseller": 31, "customer": 37, "sold_out": False},
+            {"code": "3d", "label": "3 DAYS", "base": 50, "reseller": 63, "customer": 75, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 90, "reseller": 115, "customer": 135, "sold_out": False},
+            {"code": "14d", "label": "14 DAYS", "base": 150, "reseller": 190, "customer": 225, "sold_out": False},
+            {"code": "28d", "label": "28 DAYS", "base": 300, "reseller": 380, "customer": 450, "sold_out": False},
+        ],
+    },
+    "silent_brutal": {
+        "category": "android_root",
+        "name": "SILENT CHEATS ROOT BRUTAL",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 25, "reseller": 31, "customer": 37, "sold_out": False},
+            {"code": "3d", "label": "3 DAYS", "base": 50, "reseller": 63, "customer": 75, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 90, "reseller": 115, "customer": 135, "sold_out": False},
+            {"code": "14d", "label": "14 DAYS", "base": 150, "reseller": 190, "customer": 225, "sold_out": False},
+            {"code": "28d", "label": "28 DAYS", "base": 300, "reseller": 380, "customer": 450, "sold_out": False},
+        ],
+    },
+    "hexx_blade": {
+        "category": "android_root",
+        "name": "HEXX - BLADE INJECTOR",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 35, "reseller": 44, "customer": 52, "sold_out": False},
+            {"code": "3d", "label": "3 DAYS", "base": 60, "reseller": 75, "customer": 90, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 120, "reseller": 150, "customer": 180, "sold_out": False},
+            {"code": "15d", "label": "15 DAYS", "base": 200, "reseller": 250, "customer": 300, "sold_out": False},
+            {"code": "30d", "label": "30 DAYS", "base": 320, "reseller": 400, "customer": 480, "sold_out": False},
+        ],
+    },
+    "unseen_mod": {
+        "category": "android_root",
+        "name": "UNSEEN MOD ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 39, "reseller": 49, "customer": 58, "sold_out": True},
+            {"code": "3d", "label": "3 DAYS", "base": 70, "reseller": 88, "customer": 105, "sold_out": True},
+            {"code": "7d", "label": "7 DAYS", "base": 140, "reseller": 175, "customer": 210, "sold_out": True},
+            {"code": "21d", "label": "21 DAYS", "base": 350, "reseller": 440, "customer": 525, "sold_out": True},
+        ],
+    },
+    "angry_mod": {
+        "category": "android_root",
+        "name": "ANGRY MOD ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 34, "reseller": 43, "customer": 51, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 90, "reseller": 115, "customer": 135, "sold_out": False},
+            {"code": "15d", "label": "15 DAYS", "base": 180, "reseller": 225, "customer": 270, "sold_out": False},
+            {"code": "30d", "label": "30 DAYS", "base": 300, "reseller": 380, "customer": 450, "sold_out": False},
+        ],
+    },
+    "haxx_cker": {
+        "category": "android_root",
+        "name": "HAXX-CKER PRO ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "3d", "label": "3 DAYS", "base": 90, "reseller": 115, "customer": 135, "sold_out": True},
+            {"code": "5d", "label": "5 DAYS", "base": 150, "reseller": 190, "customer": 225, "sold_out": True},
+            {"code": "10d", "label": "10 DAYS", "base": 250, "reseller": 315, "customer": 375, "sold_out": True},
+        ],
+    },
+    "papid_core": {
+        "category": "android_root",
+        "name": "PAPID CORE ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 15, "reseller": 19, "customer": 22, "sold_out": True},
+            {"code": "7d", "label": "7 DAYS", "base": 30, "reseller": 38, "customer": 45, "sold_out": True},
+            {"code": "14d", "label": "14 DAYS", "base": 70, "reseller": 88, "customer": 105, "sold_out": True},
+            {"code": "30d", "label": "30 DAYS", "base": 90, "reseller": 115, "customer": 135, "sold_out": True},
+        ],
+    },
+    "drip_client": {
+        "category": "android_root",
+        "name": "DRIP CLIENT ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 25, "reseller": 31, "customer": 37, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 100, "reseller": 125, "customer": 150, "sold_out": False},
+            {"code": "30d", "label": "30 DAYS", "base": 300, "reseller": 380, "customer": 450, "sold_out": False},
+        ],
+    },
+    "br_mods": {
+        "category": "android_root",
+        "name": "BR MODS ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 20, "reseller": 25, "customer": 30, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 90, "reseller": 115, "customer": 135, "sold_out": False},
+            {"code": "15d", "label": "15 DAYS", "base": 150, "reseller": 190, "customer": 225, "sold_out": False},
+            {"code": "30d", "label": "30 DAYS", "base": 280, "reseller": 350, "customer": 420, "sold_out": False},
+        ],
+    },
+    "devine_streamer": {
+        "category": "android_root",
+        "name": "DEVINE STREAMER ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "3d", "label": "3 DAYS", "base": 50, "reseller": 63, "customer": 75, "sold_out": True},
+            {"code": "7d", "label": "7 DAYS", "base": 100, "reseller": 125, "customer": 150, "sold_out": True},
+            {"code": "15d", "label": "15 DAYS", "base": 160, "reseller": 200, "customer": 240, "sold_out": True},
+            {"code": "30d", "label": "30 DAYS", "base": 300, "reseller": 380, "customer": 450, "sold_out": True},
+        ],
+    },
+    "stranger_cheat": {
+        "category": "android_root",
+        "name": "STRANGER CHEAT ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 35, "reseller": 44, "customer": 52, "sold_out": False},
+            {"code": "3d", "label": "3 DAYS", "base": 60, "reseller": 75, "customer": 90, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 130, "reseller": 165, "customer": 195, "sold_out": False},
+            {"code": "15d", "label": "15 DAYS", "base": 220, "reseller": 275, "customer": 330, "sold_out": False},
+            {"code": "30d", "label": "30 DAYS", "base": 320, "reseller": 400, "customer": 480, "sold_out": False},
+        ],
+    },
+    "p20king_panda": {
+        "category": "android_root",
+        "name": "P20KING PANDA BYPASS",
+        "highlight": False,
+        "plans": [],
+    },
+    "tobi_x_rin": {
+        "category": "android_root",
+        "name": "TOBI X RIN ALL ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 35, "reseller": 44, "customer": 52, "sold_out": True},
+            {"code": "7d", "label": "7 DAYS", "base": 150, "reseller": 190, "customer": 225, "sold_out": True},
+            {"code": "15d", "label": "15 DAYS", "base": 240, "reseller": 300, "customer": 360, "sold_out": True},
+            {"code": "30d", "label": "30 DAYS", "base": 370, "reseller": 465, "customer": 555, "sold_out": True},
+        ],
+    },
+    "hiji_didi_brutal": {
+        "category": "android_root",
+        "name": "HIJI DIDI ROOT BRUTAL",
+        "highlight": True,
+        "plans": [
+            {"code": "1d", "label": "1 DAYS", "base": 28, "reseller": 35, "customer": 42, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 150, "reseller": 190, "customer": 225, "sold_out": False},
+            {"code": "15d", "label": "15 DAYS", "base": 250, "reseller": 315, "customer": 375, "sold_out": False},
+            {"code": "30d", "label": "30 DAYS", "base": 440, "reseller": 550, "customer": 660, "sold_out": False},
+        ],
+    },
+    "elite_haxx": {
+        "category": "android_root",
+        "name": "ELITE HAXX ROOT",
+        "highlight": False,
+        "plans": [
+            {"code": "3d", "label": "3 DAYS", "base": 150, "reseller": 190, "customer": 225, "sold_out": False},
+            {"code": "5d", "label": "5 DAYS", "base": 220, "reseller": 275, "customer": 330, "sold_out": False},
+            {"code": "7d", "label": "7 DAYS", "base": 300, "reseller": 380, "customer": 450, "sold_out": False},
+        ],
+    },
+}
+
+user_roles = {}
+orders = {}
+unlock_requests = {}
+user_history = {}
+cached_qr_file_id: str | None = None
+
+
+def is_admin(user: types.User) -> bool:
+    global ADMIN_ID
+    if ADMIN_ID is not None:
+        return user.id == ADMIN_ID
+    if user.username and user.username.lower() == ADMIN_USERNAME.lower():
+        ADMIN_ID = user.id
+        return True
+    return False
+
+
+async def send_qr_photo(target: types.Message, caption: str, reply_markup: InlineKeyboardMarkup):
+    global cached_qr_file_id
+    if cached_qr_file_id:
+        return await target.answer_photo(
+            photo=cached_qr_file_id,
+            caption=caption,
+            reply_markup=reply_markup,
+            parse_mode="Markdown",
+        )
+    msg = await target.answer_photo(
+        photo=FSInputFile(FAMPAY_QR_FILE),
+        caption=caption,
+        reply_markup=reply_markup,
+        parse_mode="Markdown",
+    )
+    if msg.photo:
+        cached_qr_file_id = msg.photo[-1].file_id
+    return msg
+
+
+def get_role(user_id: int) -> str:
+    return user_roles.get(user_id, "customer")
+
+
+def get_plan_price(plan: dict, role: str) -> int:
+    return plan["reseller"] if role == "reseller" else plan["customer"]
+
+
+def role_label(role: str) -> str:
+    return "Reseller" if role == "reseller" else "Customer"
+
+
+def render_home_text(user: types.User) -> str:
+    name = (user.full_name or "USER").upper()
+    role = get_role(user.id)
+    acct_display = "👑 Reseller" if role == "reseller" else "🛒 Customer"
+    return (
+        "🛒 ━━━ **KUNAL X MODZ STORE** ━━━ 🛒\n\n"
+        f"👑 Welcome, **{name}** ⚫!\n"
+        f"🪪 Account Type: **{acct_display}**\n\n"
+        "📊 ━━━ **STORE OVERVIEW** ━━━ 📊\n\n"
+        "• 🪙 Premium Game Keys\n"
+        "• ⚡ Instant 24/7 Delivery\n"
+        "• 💯 Fully Secure Payment Processing\n"
+        "• 💲 Competitive Pricing Guaranteed\n"
+        "• 🎁 Referral Incentive Program\n"
+        "• Professional 24-hour Support\n\n"
+        "🪙 Current Balance: **Rs. 0.0**\n\n"
+        "👇 Click Shop Now to Start"
+    )
+
+
+def home_kb(user_id: int) -> InlineKeyboardMarkup:
+    role = get_role(user_id)
+    unlock_btn = (
+        InlineKeyboardButton(text="✅ Reseller Unlocked", callback_data="reseller_active")
+        if role == "reseller"
+        else InlineKeyboardButton(text=f"🔓 Unlock Reseller (₹{RESELLER_UNLOCK_FEE})", callback_data="unlock_reseller")
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🛒 Shop / Store Product", callback_data="shop")],
+            [unlock_btn],
+            [
+                InlineKeyboardButton(text="💸 Add Balance", callback_data="add_balance"),
+                InlineKeyboardButton(text="📜 All History", callback_data="history"),
+            ],
+            [
+                InlineKeyboardButton(text="🔥 My Profile", callback_data="profile"),
+                InlineKeyboardButton(text="🍀 Lucky & Share", callback_data="lucky"),
+            ],
+            [
+                InlineKeyboardButton(text="🎬 How To Use", callback_data="how_to_use"),
+                InlineKeyboardButton(text="📂 Download Hack", callback_data="download_hack"),
+            ],
+            [InlineKeyboardButton(text="📢 Support", url=f"https://t.me/{ADMIN_USERNAME}")],
+        ]
+    )
+
+
+def categories_kb() -> InlineKeyboardMarkup:
+    rows = [
+        [InlineKeyboardButton(text=label, callback_data=f"cat:{key}")]
+        for key, label in CATEGORIES.items()
+    ]
+    rows.append([InlineKeyboardButton(text="⬅️ BACK", callback_data="home")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def products_for_category_kb(cat_key: str) -> InlineKeyboardMarkup:
+    rows = []
+    for prod_key, prod in PRODUCTS.items():
+        if prod["category"] == cat_key:
+            prefix = "🟢 " if prod.get("highlight") else "🔑 "
+            rows.append([
+                InlineKeyboardButton(
+                    text=f"{prefix}{prod['name']}",
+                    callback_data=f"prod:{prod_key}",
+                )
+            ])
+    rows.append([InlineKeyboardButton(text="⬅️ Back", callback_data="shop")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def render_product_card(prod: dict, role: str) -> str:
+    lines = [
+        f"🛒 **{prod['name']}**",
+        f"👑 Account Type: **{role_label(role)}**",
+        "📊 See Current Plans & Pricing",
+        "",
+        "🔑 Available Plans:",
+    ]
+    for plan in prod["plans"]:
+        price = get_plan_price(plan, role)
+        lines.append(f"🔑 {plan['label']} → 💰 ₹{price}")
+    lines.append("")
+    lines.append("👇 CHOOSE A PLAN 👇")
+    return "\n".join(lines)
+
+
+def product_plans_kb(prod_key: str, prod: dict, role: str) -> InlineKeyboardMarkup:
+    rows = []
+    for plan in prod["plans"]:
+        if plan["sold_out"]:
+            rows.append([InlineKeyboardButton(text="🔴 SOLD OUT", callback_data="soldout")])
+        else:
+            price = get_plan_price(plan, role)
+            rows.append([
+                InlineKeyboardButton(
+                    text=f"🔑 {plan['label']} - ₹{price}",
+                    callback_data=f"pick:{prod_key}:{plan['code']}",
+                )
+            ])
+    rows.append([InlineKeyboardButton(text="⬅️ Back", callback_data=f"cat:{prod['category']}")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+@dp.message(Command("start"))
+async def cmd_start(message: types.Message):
+    if message.from_user.username and message.from_user.username.lower() == ADMIN_USERNAME.lower():
+        global ADMIN_ID
+        ADMIN_ID = message.from_user.id
+    user_roles.setdefault(message.from_user.id, "customer")
+    await message.answer(
+        render_home_text(message.from_user),
+        reply_markup=home_kb(message.from_user.id),
+        parse_mode="Markdown",
+    )
+
+
+@dp.message(Command("setadmin"))
+async def cmd_setadmin(message: types.Message):
+    global ADMIN_ID
+    if message.from_user.username and message.from_user.username.lower() == ADMIN_USERNAME.lower():
+        ADMIN_ID = message.from_user.id
+        await message.reply(f"✅ Admin ID locked to `{ADMIN_ID}` (@{ADMIN_USERNAME}).", parse_mode="Markdown")
+
+
+@dp.callback_query(F.data == "home")
+async def cb_home(callback: types.CallbackQuery):
+    await callback.message.edit_text(
+        render_home_text(callback.from_user),
+        reply_markup=home_kb(callback.from_user.id),
+        parse_mode="Markdown",
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "reseller_active")
+async def cb_reseller_active(callback: types.CallbackQuery):
+    await callback.answer("👑 Your account is already unlocked as Reseller!", show_alert=True)
+
+
+@dp.callback_query(F.data == "unlock_reseller")
+async def cb_unlock_reseller(callback: types.CallbackQuery):
+    uid = callback.from_user.id
+    if get_role(uid) == "reseller":
+        await callback.answer("You are already a Reseller!", show_alert=True)
+        return
+
+    req_id = f"ULK{uuid.uuid4().hex[:8].upper()}"
+    unlock_requests[req_id] = {
+        "user_id": uid,
+        "username": callback.from_user.username or "NoUsername",
+        "full_name": callback.from_user.full_name,
+        "amount": RESELLER_UNLOCK_FEE,
+        "status": "pending_payment",
+    }
+
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✅ I Have Paid ₹300", callback_data=f"paid_unlock:{req_id}")],
+            [InlineKeyboardButton(text="⬅️ Back", callback_data="home")],
+        ]
+    )
+
+    caption = (
+        f"🔓 **UNLOCK RESELLER ACCOUNT**\n\n"
+        f"🧾 Request ID: `{req_id}`\n"
+        f"💰 Unlock Fee: *₹{RESELLER_UNLOCK_FEE}*\n"
+        f"🏦 FamPay UPI: `{UPI_ID}`\n\n"
+        f"Scan the QR code, pay *₹{RESELLER_UNLOCK_FEE}*, then tap **I Have Paid ₹300**."
+    )
+
+    await send_qr_photo(callback.message, caption=caption, reply_markup=kb)
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("paid_unlock:"))
+async def cb_paid_unlock(callback: types.CallbackQuery):
+    req_id = callback.data.split(":")[1]
+    req = unlock_requests.get(req_id)
+    if not req:
+        await callback.answer("Request not found.", show_alert=True)
+        return
+
+    if req["status"] == "claimed":
+        await callback.answer("Already sent to admin!", show_alert=True)
+        return
+
+    req["status"] = "claimed"
+
+    admin_text = (
+        f"🔔 **RESELLER UNLOCK PAYMENT CLAIMED**\n\n"
+        f"🧾 Request ID: `{req_id}`\n"
+        f"👤 User: {req['full_name']} (@{req['username']}) | ID: `{req['user_id']}`\n"
+        f"💰 Amount: **₹{req['amount']}**\n\n"
+        f"Once verified in FamPay, unlock with:\n"
+        f"`/givereseller {req['user_id']}`"
+    )
+    if ADMIN_ID:
+        await bot.send_message(ADMIN_ID, admin_text, parse_mode="Markdown")
+
+    await callback.message.edit_caption(
+        caption=callback.message.caption
+        + "\n\n⏳ *Payment sent to admin for verification. Reseller access will be activated shortly.*",
+        parse_mode="Markdown",
+    )
+    await callback.answer("Admin notified!")
+
+
+@dp.callback_query(F.data == "shop")
+async def cb_shop(callback: types.CallbackQuery):
+    text = (
+        "💠 **KUNAL X MODZ STORE** 💠\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
+        "⭐ Premium Products for Your Device\n\n"
+        "🔥 Find Your Perfect Product!\n\n"
+        "🔨 Choose Your Device Category"
+    )
+    await callback.message.edit_text(text, reply_markup=categories_kb(), parse_mode="Markdown")
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("cat:"))
+async def cb_category(callback: types.CallbackQuery):
+    cat_key = callback.data.split(":")[1]
+    kb = products_for_category_kb(cat_key)
+    has_items = any(p["category"] == cat_key for p in PRODUCTS.values())
+
+    text = (
+        "🛒 **Choose your Product**\n\n"
+        "• 👑 VIP Premium Keys\n"
+        "• 🔥 Instant Delivery\n"
+        "• ✅ Secure Payment\n"
+        "• ✅ 24/7 Support\n\n"
+        "🥳 Pick what you want ⚡\n"
+        "Tap any product to see"
+    )
+    if not has_items:
+        text += "\n\n⚠️ *No products listed in this category yet.*"
+
+    await callback.message.edit_text(text, reply_markup=kb, parse_mode="Markdown")
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("prod:"))
+async def cb_product(callback: types.CallbackQuery):
+    prod_key = callback.data.split(":")[1]
+    prod = PRODUCTS.get(prod_key)
+    role = get_role(callback.from_user.id)
+
+    if not prod:
+        await callback.answer("Product not found.", show_alert=True)
+        return
+
+    if not prod["plans"]:
+        await callback.answer("Plans for this product are being updated.", show_alert=True)
+        return
+
+    await callback.message.edit_text(
+        render_product_card(prod, role),
+        reply_markup=product_plans_kb(prod_key, prod, role),
+        parse_mode="Markdown",
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "soldout")
+async def cb_soldout(callback: types.CallbackQuery):
+    await callback.answer("🔴 This plan is currently SOLD OUT!", show_alert=True)
+
+
+@dp.callback_query(F.data.startswith("pick:"))
+async def cb_pick_plan(callback: types.CallbackQuery):
+    _, prod_key, plan_code = callback.data.split(":")
+    prod = PRODUCTS[prod_key]
+    plan = next((p for p in prod["plans"] if p["code"] == plan_code), None)
+    role = get_role(callback.from_user.id)
+
+    if not plan or plan["sold_out"]:
+        await callback.answer("Unavailable.", show_alert=True)
+        return
+
+    price = get_plan_price(plan, role)
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="💳 Pay by UPI (FamPay)",
+                    callback_data=f"fampay:{prod_key}:{plan_code}",
+                )
+            ],
+            [InlineKeyboardButton(text="⬅️ Back", callback_data=f"prod:{prod_key}")],
+        ]
+    )
+
+    await callback.message.edit_text(
+        f"🛒 Panel: **{prod['name']}**\n"
+        f"🪪 Account Type: **{role_label(role)}**\n"
+        f"⏱ Duration: **{plan['label']}**\n"
+        f"💰 Amount: **₹{price}**\n\n"
+        f"Tap **Pay by UPI (FamPay)** below to generate your scanner:",
+        reply_markup=kb,
+        parse_mode="Markdown",
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("fampay:"))
+async def cb_fampay(callback: types.CallbackQuery):
+    _, prod_key, plan_code = callback.data.split(":")
+    prod = PRODUCTS[prod_key]
+    plan = next(p for p in prod["plans"] if p["code"] == plan_code)
+    role = get_role(callback.from_user.id)
+    price = get_plan_price(plan, role)
+
+    order_id = f"KM{uuid.uuid4().hex[:8].upper()}"
+    orders[order_id] = {
+        "user_id": callback.from_user.id,
+        "username": callback.from_user.username or "NoUsername",
+        "full_name": callback.from_user.full_name,
+        "role": role,
+        "panel": prod["name"],
+        "duration": plan["label"],
+        "amount": price,
+        "status": "pending_payment",
+    }
+
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✅ I Have Paid", callback_data=f"paid:{order_id}")]
+        ]
+    )
+
+    caption = (
+        f"🧾 Order ID: `{order_id}`\n"
+        f"🛒 Panel: *{prod['name']}*\n"
+        f"🪪 Account: *{role_label(role)}*\n"
+        f"⏱ Plan: *{plan['label']}*\n"
+        f"💰 Pay Amount: *₹{price}*\n"
+        f"🏦 FamPay UPI: `{UPI_ID}`\n\n"
+        f"Scan the QR code, pay *₹{price}*, then tap **I Have Paid**."
+    )
+
+    await send_qr_photo(callback.message, caption=caption, reply_markup=kb)
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("paid:"))
+async def cb_paid(callback: types.CallbackQuery):
+    order_id = callback.data.split(":")[1]
+    order = orders.get(order_id)
+    if not order:
+        await callback.answer("Order not found.", show_alert=True)
+        return
+
+    if order["status"] == "claimed":
+        await callback.answer("Already sent to admin!", show_alert=True)
+        return
+
+    order["status"] = "claimed"
+
+    admin_msg = (
+        f"🔔 **NEW PAYMENT CLAIMED**\n\n"
+        f"🧾 Order ID: `{order_id}`\n"
+        f"👤 Buyer: {order['full_name']} (@{order['username']}) | ID: `{order['user_id']}`\n"
+        f"🪪 Account: **{role_label(order['role'])}**\n"
+        f"🛒 Panel: **{order['panel']}**\n"
+        f"⏱ Duration: **{order['duration']}**\n"
+        f"💰 Amount: **₹{order['amount']}**\n\n"
+        f"Deliver key with:\n"
+        f"`/sendkey {order_id} YOUR_PANEL_KEY`"
+    )
+    if ADMIN_ID:
+        await bot.send_message(ADMIN_ID, admin_msg, parse_mode="Markdown")
+
+    await callback.message.edit_caption(
+        caption=callback.message.caption
+        + "\n\n⏳ *Payment sent for verification. Generating your key...*",
+        parse_mode="Markdown",
+    )
+    await callback.answer("Notified admin!")
+
+
+@dp.message(Command("givereseller"))
+async def cmd_givereseller(message: types.Message):
+    if not is_admin(message.from_user):
+        return
+
+    parts = message.text.split()
+    if len(parts) < 2 or not parts[1].isdigit():
+        await message.reply("Usage: `/givereseller USER_ID`", parse_mode="Markdown")
+        return
+
+    target_id = int(parts[1])
+    user_roles[target_id] = "reseller"
+
+    await message.reply(f"✅ User `{target_id}` is now upgraded to **Reseller**.", parse_mode="Markdown")
+    try:
+        await bot.send_message(
+            target_id,
+            "🎉 **Congratulations!** Your account has been upgraded to **Reseller**.\n"
+            "Open **Shop / Store Product** to see your Reseller prices.",
+            parse_mode="Markdown",
+        )
+    except Exception:
+        pass
+
+
+@dp.message(Command("remreseller"))
+async def cmd_remreseller(message: types.Message):
+    if not is_admin(message.from_user):
+        return
+
+    parts = message.text.split()
+    if len(parts) < 2 or not parts[1].isdigit():
+        await message.reply("Usage: `/remreseller USER_ID`", parse_mode="Markdown")
+        return
+
+    target_id = int(parts[1])
+    user_roles[target_id] = "customer"
+    await message.reply(f"✅ User `{target_id}` is now set back to **Customer**.", parse_mode="Markdown")
+
+
+@dp.message(Command("sendkey"))
+async def cmd_sendkey(message: types.Message):
+    if not is_admin(message.from_user):
+        return
+
+    parts = message.text.split(maxsplit=2)
+    if len(parts) < 3:
+        await message.reply("Usage: `/sendkey ORDER_ID PANEL_KEY`", parse_mode="Markdown")
+        return
+
+    _, order_id, panel_key = parts
+    order = orders.get(order_id)
+    if not order:
+        await message.reply("❌ Order ID not found.")
+        return
+
+    if order["status"] == "delivered":
+        await message.reply("⚠️ Key already delivered.")
+        return
+
+    order["status"] = "delivered"
+    user_history.setdefault(order["user_id"], []).append(
+        f"{order_id} | {order['panel']} ({order['duration']}) — ₹{order['amount']}"
+    )
+
+    await bot.send_message(
+        order["user_id"],
+        f"✅ **Payment Verified — Key Generated!**\n\n"
+        f"🛒 Panel: **{order['panel']}**\n"
+        f"⏱ Duration: **{order['duration']}**\n"
+        f"🧾 Order ID: `{order_id}`\n\n"
+        f"🔑 **Your Key:**\n`{panel_key}`",
+        parse_mode="Markdown",
+    )
+    await message.reply(f"✅ Key sent for `{order_id}`.", parse_mode="Markdown")
+
+
+@dp.callback_query(F.data.in_({"add_balance", "history", "profile", "lucky", "how_to_use", "download_hack"}))
+async def cb_secondary_menus(callback: types.CallbackQuery):
+    uid = callback.from_user.id
+    role = get_role(uid)
+    back_kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="⬅️ Back", callback_data="home")]]
+    )
+
+    if callback.data == "add_balance":
+        text = f"💸 **Add Balance**\n\nSend UPI payment to `{UPI_ID}` or buy directly inside **Shop / Store Product**."
+    elif callback.data == "history":
+        items = user_history.get(uid, [])
+        text = "📜 **All History**\n\n" + ("\n".join(f"• {x}" for x in items) if items else "No completed orders yet.")
+    elif callback.data == "profile":
+        text = (
+            f"🔥 **My Profile**\n\n"
+            f"👤 Name: {callback.from_user.full_name}\n"
+            f"🆔 User ID: `{uid}`\n"
+            f"🪪 Account Type: **{role_label(role)}**\n"
+            f"🪙 Balance: **Rs. 0.0**"
+        )
+    elif callback.data == "lucky":
+        text = "🍀 **Lucky & Share**\n\nShare the bot with friends to earn rewards and giveaways."
+    elif callback.data == "how_to_use":
+        text = "🎬 **How To Use**\n\n1. Tap **Shop / Store Product**\n2. Pick your category, panel & days\n3. Pay by UPI (FamPay) and receive your key."
+    else:
+        text = "📂 **Download Hack**\n\nAsk support or check your official channel for the latest files."
+
+    await callback.message.edit_text(text, reply_markup=back_kb, parse_mode="Markdown")
+    await callback.answer()
+
+
+async def main():
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(main())
